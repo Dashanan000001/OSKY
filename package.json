@@ -11,7 +11,7 @@
     "cli": "node bin/opensky-cli.js",
     "test": "node --test",
     "pack": "electron-builder --win --x64 --dir --publish never --config.appId=app.opensky.lite.dev",
-    "dist": "electron-builder --win zip nsis --x64 --publish never",
+    "dist": "node scripts/build-windows.js --win zip nsis --x64 --publish never",
     "test:whisper": "node scripts/check-whisper.js",
     "test:llama": "node scripts/check-llama.js",
     "bench:desktop": "node scripts/desktop-bench.js",

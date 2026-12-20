@@ -6,7 +6,7 @@ if ($Target -eq 'dir') {
 } else {
   $builder = @('--win',$Target,'--prepackaged','dist/win-unpacked') + $builder[1..4]
 }
-& .\node_modules\.bin\electron-builder.cmd @builder 2>&1 | Tee-Object -FilePath "build-$Target.log"
+& node scripts/build-windows.js @builder 2>&1 | Tee-Object -FilePath "build-$Target.log"
 $status = $LASTEXITCODE
 if ($status -ne 0) {
   # GitHub keeps only the first ten annotations per step. Preserve the final diagnostic.
