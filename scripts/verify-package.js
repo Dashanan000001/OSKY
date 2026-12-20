@@ -80,7 +80,11 @@ module.exports = async ({
     return;
   }
   // Voice must work on a computer with nothing else installed.
-  verifyPrograms(root, electronPlatformName);
+  if (electronPlatformName === "win32") {
+    for (const dir of ["whisper", "llama"])
+      if (existsSync(join(root, dir)))
+        throw Error("Local inference in Lite package");
+  } else verifyPrograms(root, electronPlatformName);
   const name = "koffi-" + electronPlatformName + "-" + cpu;
   if (
     !existsSync(

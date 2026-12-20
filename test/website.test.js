@@ -2,7 +2,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { existsSync, readFileSync } = require("node:fs");
 const { join } = require("node:path");
-const { version } = require("../package.json");
+// The preserved upstream site links to its published release.
+const version = "0.9.7";
 
 const docs = join(__dirname, "../docs");
 const page = readFileSync(join(docs, "index.html"), "utf8");
@@ -25,7 +26,7 @@ test("every link inside the website leads somewhere", () => {
     assert.ok(ids.has(id), id);
 });
 
-test("the website offers the current version for each system", () => {
+test("the upstream website offers the original release for each system", () => {
   const downloads = links.filter((link) => link.includes("/download/"));
   const base = `https://github.com/saadkamal/opensky/releases/download/v${version}/Opensky-${version}-`;
   assert.deepEqual(

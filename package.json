@@ -1,7 +1,7 @@
 {
   "name": "opensky",
-  "productName": "Opensky",
-  "version": "0.9.7",
+  "productName": "OpenSky Lite",
+  "version": "1.0.0-custom",
   "private": true,
   "description": "Control your desktop by voice or text",
   "author": "Saad Kamal and Opensky contributors",
@@ -10,16 +10,14 @@
     "start": "node scripts/start.js",
     "cli": "node bin/opensky-cli.js",
     "test": "node --test",
-    "pack": "npm run servers && electron-builder --dir --config.appId=app.opensky.desktop.dev --config.mac.extendInfo.CFBundleDisplayName=\"Opensky Dev\"",
-    "dist": "npm run servers && electron-builder",
-    "servers": "node scripts/whisper.js && node scripts/llama.js",
-    "whisper": "node scripts/whisper.js",
+    "pack": "electron-builder --win --x64 --dir --publish never --config.appId=app.opensky.lite.dev",
+    "dist": "electron-builder --win zip nsis --x64 --publish never",
     "test:whisper": "node scripts/check-whisper.js",
     "test:llama": "node scripts/check-llama.js",
     "bench:desktop": "node scripts/desktop-bench.js",
     "bench:desktop:window": "node scripts/run-window.js desktop-bench-window",
     "smoke:browser": "node scripts/run-window.js browser-smoke",
-    "smoke": "node scripts/start.js scripts/smoke.js",
+    "smoke": "node scripts/start.js scripts/lite-smoke.js",
     "check": "prettier --check app scripts test design/*.html design/*.json package.json && node --test",
     "design": "node scripts/design.js",
     "design:screens": "node scripts/start.js scripts/design-screens.js",
@@ -36,23 +34,17 @@
     "assets": "node scripts/assets.js && node scripts/start.js scripts/covers.js",
     "demo-previews": "node scripts/start.js scripts/demo-previews.js",
     "screenshots": "node scripts/start.js scripts/screenshots.js",
-    "costs": "node scripts/costs.js"
+    "costs": "node scripts/costs.js",
+    "smoke:upstream": "node scripts/start.js scripts/smoke.js"
   },
   "build": {
-    "appId": "app.opensky.desktop",
+    "appId": "app.opensky.lite",
     "files": [
       "app/**",
       "assets/**",
       "!node_modules/@tesseract.js-data/eng/4.0.0/**"
     ],
     "npmRebuild": false,
-    "publish": {
-      "provider": "generic",
-      "url": "https://github.com/saadkamal/opensky/releases/latest/download/",
-      "publisherName": [
-        "Monstar Lab Pte Ltd"
-      ]
-    },
     "mac": {
       "extraResources": [
         {
@@ -95,26 +87,6 @@
       ]
     },
     "win": {
-      "extraResources": [
-        {
-          "from": "vendor/whisper/win-${arch}",
-          "to": "whisper",
-          "filter": [
-            "whisper-server.exe",
-            "whisper-server-compat.exe",
-            "ggml-base-q5_1.bin",
-            "LICENSE"
-          ]
-        },
-        {
-          "from": "vendor/llama/win-${arch}",
-          "to": "llama",
-          "filter": [
-            "llama-server.exe",
-            "LICENSE"
-          ]
-        }
-      ],
       "signExts": [
         ".node",
         "dxcompiler.dll",
@@ -133,7 +105,8 @@
         "!node_modules/@tesseract.js-data/eng/4.0.0/**",
         "!node_modules/@koromix/koffi-darwin-*/**",
         "!node_modules/@koromix/koffi-linux-*/**"
-      ]
+      ],
+      "extraResources": []
     },
     "icon": "assets/icon.png",
     "afterPack": "./scripts/verify-package.js",
@@ -159,7 +132,7 @@
         "assets/icon.png"
       ]
     },
-    "artifactName": "Opensky-${version}-${os}-${arch}.${ext}",
+    "artifactName": "OpenSky-Lite-${version}-${os}-${arch}.${ext}",
     "extraResources": [
       "LICENSE"
     ],
@@ -171,7 +144,7 @@
       "oneClick": true,
       "perMachine": false,
       "packElevateHelper": false,
-      "artifactName": "Opensky-${version}-win-${arch}-Setup.exe"
+      "artifactName": "OpenSky-Lite-${version}-win-${arch}-Setup.exe"
     }
   },
   "devDependencies": {

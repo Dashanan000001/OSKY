@@ -1,9 +1,9 @@
 # Use on a clean release runner with no existing Opensky session.
 param([Parameter(Mandatory)][string]$Root)
 $ErrorActionPreference = 'Stop'
-$exe = Join-Path $Root 'Opensky.exe'
+$exe = Join-Path $Root 'OpenSky Lite.exe'
 $expected = Join-Path $Root 'resources\app.asar.unpacked\node_modules\@koromix\koffi-win32-x64\win32_x64\koffi.node'
-if (Get-Process -Name Opensky -ErrorAction SilentlyContinue) {
+if (Get-Process -Name 'OpenSky Lite' -ErrorAction SilentlyContinue) {
   throw 'An existing Opensky instance would intercept this startup test.'
 }
 
@@ -32,7 +32,7 @@ function Check-LaunchEvents([datetime]$Since) {
 
 $profileDir = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
 $digest = (Get-FileHash -Algorithm SHA256 -LiteralPath $exe).Hash
-Write-Host "Opensky.exe SHA-256 $digest"
+Write-Host "OpenSky Lite.exe SHA-256 $digest"
 $proc = $null
 $started = Get-Date
 try {
