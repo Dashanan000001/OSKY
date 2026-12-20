@@ -1,5 +1,7 @@
 name: Windows Lite
 on:
+  push:
+    branches: [lite/windows-online]
   workflow_dispatch:
   pull_request:
 permissions:
