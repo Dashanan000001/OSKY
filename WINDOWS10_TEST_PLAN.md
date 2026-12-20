@@ -21,7 +21,16 @@ All physical Windows checks below are **pending**. Use a disposable standard-use
 Run each build alone on AC using the same files, display and model. After a one-minute warmup, record five idle minutes, then repeat with a fixed sequence of 20 local commands and five identical cloud requests. Run three trials, swapping build order. In PowerShell use the following example, changing edition to Opensky for the original and giving each run a unique output file.
 
 ```powershell
-./scripts/measure-lite.ps1 -Edition 'OpenSky Lite' -Seconds 300 | Export-Csv lite-idle-1.csv -NoTypeInformation
+./scripts/measure-lite.ps1 -Edition 'OSKY' -Seconds 300 | Export-Csv lite-idle-1.csv -NoTypeInformation
 ```
 
 The sampler uses two-second process snapshots. It includes recognized helper children, may miss short-lived processes and can double-count shared memory. Compare with Task Manager and Windows Performance Recorder. Attribute CPU by PID and thread before drawing conclusions. Never attach prompts, screen captures, access tokens or recordings to the results.
+
+## OSKY candidate supplement
+
+17. Exit via tray and check for surviving OSKY, Codex and accessibility processes. Keep other Codex sessions separate.
+18. Reboot with startup disabled and confirm manual launch, saved model and shortcut.
+19. Test standard-user install, Start menu launch, optional shortcut creation, uninstall and profile retention.
+20. Extract to a new folder, launch OSKY.exe and verify license notices, settings and command bar. Repeat from a directory with spaces.
+
+For the candidate sampler pass -Edition OSKY. The earlier performance baseline uses Opensky.

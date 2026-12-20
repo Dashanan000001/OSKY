@@ -1,3 +1,5 @@
+> OSKY contributions target lite/windows-online. Follow BUILD_GUIDE.md and submit changes to Dashanan000001/OSKY. The upstream contribution process follows.
+
 # Contributing to Opensky
 
 If a click lands a few pixels off on your display or Opensky cuts you off mid-sentence, I’d like to hear about it. A [bug report](https://github.com/saadkamal/opensky/issues/new?template=bug.yml) with a command I can try is a good place to start.

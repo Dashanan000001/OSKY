@@ -939,3 +939,10 @@ COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+
+The MIT terms included with this distribution also apply to:
+lazy-val by Vladimir Krivosheev
+@tesseract.js-data/eng package by Balearica and jeromewu
+@koromix/koffi-win32-x64 (see Koffi notice above)
+Tesseract OCR and upstream trained data are covered by Apache License 2.0
+(see Apache license above). https://github.com/tesseract-ocr/tessdata

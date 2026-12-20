@@ -1,3 +1,5 @@
+> OSKY security reports should go privately to the OSKY maintainer through GitHub private vulnerability reporting when available. Avoid public disclosure of private data. Review SECURITY_AUDIT.md and PRIVACY.md.
+
 > **Windows Lite** uses ChatGPT via Codex, one explicit audio clip and on-demand screen images. Local inference, gateway setup, background microphone activation and upstream update downloads are disabled. The unsigned custom packages require independent verification. See [Lite usage and limits](README.md). The remaining sections describe upstream.
 
 # Security and privacy

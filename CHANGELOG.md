@@ -1,3 +1,7 @@
+# OSKY 1.0.0 — Windows Online Edition (candidate)
+
+OSKY branding, isolated profile, restricted media IPC, visibility-based foreground tracking, Windows installation tests, source provenance and tag-based release staging.
+
 # 1.0.0-custom
 
 - Forked upstream b44bc84 after v0.9.7. Retained the MIT notices, Electron command bar, Codex sign-in, UI Automation, DPI-aware input, tray and separate approval window.

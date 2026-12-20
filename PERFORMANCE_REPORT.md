@@ -1,4 +1,4 @@
-# OpenSky Lite performance report
+# OSKY 1.0.0 performance report
 
 ## Baseline and audit
 The supplied Dell observations are 84–89% active CPU, 460–485 MB RAM and 9–16 processes. No idle trace was supplied. This Linux host cannot attribute that CPU to individual Windows processes.
@@ -31,14 +31,18 @@ Timing differences are small and sensitive to scheduling. The useful change is a
 ## Changes and trade-offs
 
 - Each Windows image request releases the stream after sampling. Reopening may add latency to multi-step tasks. No idle listening. Silence detection still runs during an explicit microphone session, with a 45-second session deadline and a 30-second clip cap.
-- No Codex prewarm on typing. Reuse ends after 12 idle seconds. No speculative accessibility warmup on opening the bar. The main Windows UIA helper now expires after 30 seconds instead of 10 minutes. A cold helper may add about a second and may lack initial focus data. Safety checks still poll input during actions. The foreground watcher still checks every 200 ms, skipping native reads for a hidden bar.
+- No Codex prewarm on typing. Reuse ends after 12 idle seconds. No speculative accessibility warmup on opening the bar. The main Windows UIA helper now expires after 30 seconds instead of 10 minutes. A cold helper may add about a second and may lack initial focus data. Safety checks still poll input during actions. The OSKY foreground watcher runs only while the bar is visible.
 - Existing Codex RPCs have a 30-second deadline. Lite adds an overall deadline for ordinary commands and cloud turns. No new action retries. Settings favor an audio-capable model when available, otherwise upstream quick-model order and the account catalog. No automatic paid priority tier.
 - Diagnostics are on demand. Electron CPU samples need a prior reading. Working set sums can count shared pages twice. Electron metrics omit external processes such as Codex. Timings represent entire tasks, including approvals. Five timestamped entries and the last error category stay in memory. No prompts, raw errors, credentials, images or recordings are added to these logs.
 
-## Evidence and limits
+## Historical Lite evidence and limits
 
 Linux checks used fake input, synthetic PCM and simulated providers. The full Node run passed 1,238 tests with five skipped (four native Windows checks and one Linux multimedia test). The 17 simulated desktop cases passed with zero wrong actions and zero false pauses. The original smoke script stopped at its expected local voice screen. The replacement Lite smoke passed in actual sandboxed Electron windows under Xvfb, checking setup, blocked settings and provider requests, diagnostics and idle media state. The original suite remains available as `npm run smoke:upstream` for the unmodified product flow.
 
 The lockfile check, frozen install, dependency tree and npm vulnerability audit passed. Registry signature verification could not download the Sigstore trust metadata (HTTP 403 from this environment). The connector's Windows x64 registry SHA-512 matched the pinned value. No live authentication or real audio was used.
 
 Windows packages were cross-built on Linux using the checksum-verified Electron 45.7.0 runtime and locked Windows x64 Koffi 3.5.0. Wine could not run the intermediate uninstaller builder. The build used electron-builder's UninstallerReader to extract the embedded NSIS uninstaller instead. The ZIP passed integrity testing. The extracted installer, ZIP and unpacked build contained identical application files, including x64 executable and native library, without local inference servers. Both packages are unsigned. The installer, uninstaller, PowerShell sampler and Windows CI have not run on Windows. See [manual validation](WINDOWS10_TEST_PLAN.md).
+
+## OSKY candidate
+
+The new Linux routing run matched all 18 commands in 21.80 ms for 18,000 warm classifications. The synthetic 17-case benchmark reported median 0.30 ms and p95 8.26 ms, zero wrong actions and zero false pauses. Simulated clocks and input exclude real Windows delivery. Do not extrapolate CPU, RAM, recognition or Windows response times from these values. The candidate is built natively in Windows CI. See TEST_REPORT.md.
