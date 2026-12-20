@@ -316,7 +316,6 @@ panel.onmouseleave = () => {
 };
 input.oninput = () => {
   refresh();
-  if (!prefs?.wayland && input.value.length === 1) sky.send("warm");
 };
 $("gear").onfocus = () => {
   over = true;
@@ -728,6 +727,16 @@ sky.on("ui", async (name, data) => {
         notice({ ...data, progress: 0 });
         $("sheet").dataset.kind = "update";
       }
+      break;
+    case "clipReady":
+      version++;
+      clearTimeout(audioTimer);
+      stream?.getTracks().forEach((track) => track.stop());
+      stream = null;
+      context?.close();
+      context = null;
+      voice = audioReady = false;
+      refresh();
       break;
     case "reset":
       reset();

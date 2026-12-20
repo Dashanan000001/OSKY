@@ -142,7 +142,9 @@ let locale = "en";
 const tr = (text, values) => translate(locale, text, values);
 let visibility;
 const provider = () =>
-  config.provider || availableKey(config, providerEnv) || "chatgpt";
+  config.lite
+    ? "chatgpt"
+    : config.provider || availableKey(config, providerEnv) || "chatgpt";
 let auth;
 async function account(login) {
   auth?.close("Sign-in cancelled.");
@@ -190,6 +192,12 @@ function setupHandler(name, fn) {
   if (!waylandOnly) ipcMain.handle(name, fn);
 }
 const shortcuts = new LocalCommands();
+const lite = require("./lite");
+const monitorLite = new lite.Monitor(stop);
+const seconds = Number(process.env?.OPENSKY_TIMEOUT_SECONDS);
+const taskSeconds =
+  Number.isInteger(seconds) && seconds >= 15 && seconds <= 600 ? seconds : 90;
+app.commandLine?.appendSwitch("force-prefers-reduced-motion");
 // Keep overlay bounds and input transparency under XWayland. Hyprland handles
 // actual input and capture, including native Wayland clients.
 // GNOME does the same through its desktop portal.
@@ -289,6 +297,18 @@ const paused = (message) => ({
 });
 function problem(message) {
   const original = originals.get(message) || message;
+  if (
+    config.lite &&
+    (original.startsWith("This ChatGPT model") ||
+      original.startsWith("Task timed out") ||
+      original.startsWith("Focus ") ||
+      original.startsWith("Bring Notepad"))
+  )
+    return end("notice", {
+      title: "OpenSky Lite",
+      text: original,
+      right: { label: "OK", act: "dismiss" },
+    });
   if (original === "Action cancelled") {
     if (!answered || answered.why === "stop") return;
     return end("notice", unanswered(answered.why, answered.effect, tr));
@@ -418,7 +438,8 @@ function reviewMode() {
 // speech server here, people click or use the keys. It never goes to an AI.
 let answer, answered;
 async function canHearAnswer(signal) {
-  if (!voice || !whisperLanguage(config.language)) return false;
+  if (!config.localVoice || !voice || !whisperLanguage(config.language))
+    return false;
   return Promise.race([
     ready("whisper", fetch, signal).then(
       () => true,
@@ -572,7 +593,7 @@ function tellNews() {
   });
 }
 async function checkForUpdates() {
-  await updates.check();
+  end("note", "Check the custom fork for Lite releases.");
 }
 function write(next) {
   // A full disk must not truncate the previous shortcut, approvals or keys.
@@ -595,6 +616,13 @@ function write(next) {
 }
 // The text of a setting's window never decides more than that setting.
 function change(name, value) {
+  if (
+    config.lite &&
+    ((["localVoice", "autoListen", "automaticUpdates"].includes(name) &&
+      value) ||
+      (name === "reviewMode" && value !== "all"))
+  )
+    throw Error("Unavailable in OpenSky Lite.");
   if (!linux && name === "workScreen") {
     workScreen.choose(value);
     // Discard the old stream, pending shares, context and any Carry on.
@@ -630,6 +658,7 @@ function settings() {
   const loginStatus = login.status();
   const connection = provider();
   return {
+    lite: config.lite,
     version: app.getVersion(),
     packaged: app.isPackaged,
     automaticUpdates: config.automaticUpdates !== false,
@@ -739,6 +768,10 @@ handle("setup", async (action, value) => {
   if (action === "helperKind") return setup.kind;
   if (action === "helper" && ["ctl", "scr"].includes(value))
     return setup.showHelper(value);
+  if (config.lite && action === "listen")
+    throw Error(
+      "Use the microphone in the command bar after connecting ChatGPT.",
+    );
   if (action === "listen") {
     if (!whisperLanguage(config.language)) throw Error("Typing only.");
     return setup.startTrial(
@@ -785,11 +818,10 @@ handle("connector", async () => {
     });
   }
 });
-handle("onDevice", async (action) => {
-  if (action === "download") onDevice.download();
-  else if (action === "cancel") await onDevice.cancel();
-  return onDevice.state();
-});
+const unsupported = () => {
+  throw Error("Lite uses ChatGPT only.");
+};
+handle("onDevice", unsupported);
 handle("shortcut", async (action, value) => {
   if (action === "record") return hotkey.pause();
   let result;
@@ -810,11 +842,13 @@ handle("shortcut", async (action, value) => {
 // worked before stays in place. Only the latest choice can replace it.
 let connectionRequest = 0;
 handle("connect", async (choice) => {
+  if (config.lite && choice?.connection !== "chatgpt") return unsupported();
   const request = ++connectionRequest;
   const { connection, model, key = "", address } = choice || {};
   if (typeof key !== "string" || typeof model !== "string")
     throw Error("Choose a model first.");
-  const same = connection === provider() && config.provider;
+  const same =
+    connection === provider() && (config.lite ? configured() : config.provider);
   const prepare = () =>
     saveConfig(
       config,
@@ -894,21 +928,13 @@ handle("forgetKey", () => {
   refreshSettings();
   return settings();
 });
-handle("inspectServer", (address, key, name) =>
-  inspectServer(
-    address,
-    typeof key === "string" && key ? key.trim() : readSavedServerKey(address),
-    fetch,
-    name,
-  ).catch((error) => {
-    throw error.text ? Error(tr(error.text, error.values)) : error;
-  }),
-);
+handle("inspectServer", unsupported);
 // A saved key belongs to one address and is never sent to another.
 function readSavedServerKey(address) {
   const next = { ...config, customBaseUrl: normalizeBaseUrl(address) };
   return readKey("custom", next, safeStorage, providerEnv) || "";
 }
+
 let routerList;
 // Everything the current service offers, for people who want another model.
 handle("models", async () => {
@@ -930,7 +956,11 @@ handle("models", async () => {
         )
       ).models.filter((m) => m.sees !== false),
   }[id];
-  return list ? (await list()).map((m) => ({ id: m.id })) : [];
+  return list
+    ? (await list()).map((m) =>
+        config.lite ? { id: m.id, audio: !!m.audio } : { id: m.id },
+      )
+    : [];
 });
 const openMicrophone = () =>
   shell.openExternal(
@@ -1073,7 +1103,7 @@ async function show({ listen = true } = {}) {
   }
   bar.show();
   bar.focus();
-  guard.access.warm?.();
+  if (!config.lite) guard.access.warm?.();
   ui("focus");
   if (waylandOnly && previous?.error) problem(previous.error.message);
   tellNews();
@@ -1252,6 +1282,7 @@ function cancel({ keepWarm = true } = {}) {
   if (!numbers.active) clearOverlay();
 }
 function stop(message = "") {
+  monitorLite.end(message || "cancelled");
   setup?.stopTrial();
   numbers.clear();
   shortcuts.reset();
@@ -1279,6 +1310,7 @@ function listeningTip() {
     : tr("Opensky · Listening");
 }
 function finish(message, kind = "done") {
+  monitorLite.end();
   if (guard.unverified || guard.unverifiedClick) {
     kind = "notice";
     // It held the rest back, because the keys would have gone somewhere else.
@@ -1306,7 +1338,7 @@ function finish(message, kind = "done") {
     idleTimer = setTimeout(() => {
       live?.close();
       live = null;
-    }, 90000);
+    }, 12000);
   }
 }
 // Only monitor physical input while a model is deciding what to do.
@@ -1448,7 +1480,12 @@ async function takeMedia(kind, arg) {
       if (error) reject(Error(error));
       else resolve(value);
     });
-    ui("media", { id, kind, arg, fresh: driver.gnome && kind === "record" });
+    ui("media", {
+      id,
+      kind,
+      arg,
+      fresh: (windows && config.lite) || (driver.gnome && kind === "record"),
+    });
   });
 }
 // The overlay needs only the offset on its own screen. Keep the native
@@ -1541,7 +1578,10 @@ function programInFront(expected) {
 // A browser link, folder or Store app can be handed off without identifying
 // the receiving app. Don't take a screenshot to confirm a local command.
 async function openLocal(name, signal) {
+  const before = frontNow();
   const expected = await openProgram(name);
+  if (windows && expected && frontNow() !== before && programInFront(expected))
+    return;
   signal.throwIfAborted();
   // Give a cold start a moment. Only re-read the app in front, never launch
   // again or send input to find out whether the handoff worked.
@@ -2107,7 +2147,9 @@ async function execute(steps, localOnly, resolveStep, checkCapture) {
 // The model ChatGPT picked when nobody chose one.
 let chosen = "";
 function configured() {
-  return Boolean(config.provider || availableKey(config, providerEnv));
+  return config.lite
+    ? config.provider === "chatgpt"
+    : Boolean(config.provider || availableKey(config, providerEnv));
 }
 function connect() {
   if (waylandOnly) throw Error(tr(localOnlyMessage));
@@ -2162,7 +2204,14 @@ function connect() {
       refreshSettings();
     },
     audioEnabled: !!config.routerAudio,
-    localVoice: mode === "chatgpt" && !!config.localVoice,
+    lite: config.lite,
+    localVoice: false,
+    clipReady: () => {
+      monitorLite.start("cloud", taskSeconds);
+      voice = false;
+      ui("clipReady");
+      presence?.setToolTip("OpenSky Lite");
+    },
     language: languageCode(config.language),
     preferences: [languageInstructions(config.language), config.preferences]
       .filter(Boolean)
@@ -2358,7 +2407,8 @@ ipcMain.handle("voice", async (event, automatic = false, trialId) => {
 });
 async function startListening(requested, automatic) {
   if (waylandOnly) throw Error(localOnlyMessage);
-  if (config.voice === false) return;
+  if (config.voice === false || (config.lite && (automatic || voice || busy)))
+    return;
   if (!configured()) {
     setup.open("ai");
     return;
@@ -2376,7 +2426,9 @@ async function startListening(requested, automatic) {
   if (requested !== epoch) return;
   request = undefined;
   driver.beginInput?.();
+  monitorLite.start("voice", 45);
   const client = connect();
+  clearTimeout(idleTimer);
   if (requested !== epoch) return;
   if (!client.speech?.recognize) numbers.clear();
   if (client.voiceReady) {
@@ -2429,38 +2481,8 @@ async function startListening(requested, automatic) {
   ui("busy", false);
   presence?.setToolTip(listeningTip());
   watchEscape();
-  return { capture: !compositor, rate: client.rate || 24000 };
+  return { capture: !config.lite && !compositor, rate: client.rate || 24000 };
 }
-// Prepare the local CLI during typing. No microphone, frames or prompt are sent.
-ipcMain.on("warm", () => {
-  if (
-    waylandOnly ||
-    !configured() ||
-    provider() !== "chatgpt" ||
-    live ||
-    busy ||
-    voice
-  )
-    return;
-  try {
-    const candidate = connect();
-    const report = candidate.error;
-    candidate.error = (message) => {
-      if (busy || voice) report(message);
-      else if (live === candidate) {
-        live = null;
-      }
-    };
-    idleTimer = setTimeout(() => {
-      if (live === candidate) {
-        candidate.close();
-        live = null;
-      }
-    }, 90000);
-  } catch {
-    // Reported when they send the request.
-  }
-});
 function runWorkflow(input, voice, failed) {
   shortcuts.reset();
   numbers.clear();
@@ -2613,6 +2635,11 @@ async function runBrowser(command) {
 ipcMain.on("command", (event, input) => {
   if (!fromBar(event) || typeof input !== "string") return;
   if (!input.trim()) return;
+  if (input.trim().toLowerCase() === "diagnostics")
+    return end(
+      "reply",
+      monitorLite.report(app.getAppMetrics(), voice, configured()),
+    );
   if (waylandOnly) return waylandCommand(event, input);
   const command = browserCommand(input);
   if (command) return runBrowser(command);
@@ -2673,6 +2700,7 @@ ipcMain.on("next", (event, act, updateRequest) => {
   );
 });
 async function run(input, command) {
+  if (config.lite && voice) stop();
   if (browserCommand(input))
     return end("note", tr("Type browser commands in the bar."));
   acted = false;
@@ -2692,6 +2720,7 @@ async function run(input, command) {
   }
   if (live) live.interrupt();
   else cancel();
+  monitorLite.start(step || saved ? "desktop" : "cloud", taskSeconds);
   watchEscape();
   clearTimeout(idleTimer);
   const token = epoch;
@@ -2705,6 +2734,12 @@ async function run(input, command) {
     const keys = enterHeld ? driver.heldKeys?.() : [];
     let window, forced;
     const focusVersion = barFocusVersion;
+    const intended =
+      step?.action === "lite"
+        ? bar.isFocused()
+          ? previous
+          : frontNow()
+        : null;
     // Wayland has no local control map. Don't open GNOME's screen-sharing
     // dialog just to report that a number command has no matching control.
     if (!localWorkflow && (command === undefined || !compositor))
@@ -2724,7 +2759,25 @@ async function run(input, command) {
       if (token !== epoch) return;
     }
 
-    if (saved) {
+    if (step?.action === "lite") {
+      const signal = guard.signal;
+      if (intended && step.text !== "tradingview") {
+        const actual = await inFront(() => signal.throwIfAborted(), intended);
+        if (actual !== intended)
+          throw Error("Focus the intended window and try again.");
+      }
+      signal.throwIfAborted();
+      const message = await lite.perform(step.text, {
+        driver,
+        expected: intended,
+        front: frontApp,
+        signal,
+        delay,
+        approve: (p) => guard.approve(p),
+        open: (url) => shell.openExternal(url),
+      });
+      if (token === epoch) finish(message, "note");
+    } else if (saved) {
       await delay(35);
       if (token !== epoch) return;
       const { signal } = guard;
@@ -2746,7 +2799,14 @@ async function run(input, command) {
         const done = tr("Done");
         // Advice about the numbers isn't a success. It goes in the bar.
         const note = step.action === "numbers" && result && result !== done;
-        finish(result || done, note ? "note" : "done");
+        if (
+          config.lite &&
+          windows &&
+          !result &&
+          ["press", "type", "scroll", "click"].includes(step.action)
+        )
+          finish("Input sent. Check the result.", "note");
+        else finish(result || done, note ? "note" : "done");
       }
     } else {
       if (target) {
@@ -2862,10 +2922,18 @@ else
         console.warn("Could not read preferences. Using defaults.");
       }
     }
-    packagedWhisper();
+    config = {
+      ...config,
+      lite: true,
+      voice: config.voice !== false,
+      autoListen: false,
+      localVoice: false,
+      automaticUpdates: false,
+      reviewMode: "all",
+      asksLess: true,
+    };
     useConnectorFolder(path.join(app.getPath("userData"), "connector"));
-    // Voice works with every model here. Keep the choice of anyone who made one.
-    if (whisper) config = { localVoice: true, ...config };
+
     session.defaultSession.setDisplayMediaRequestHandler((req, callback) => {
       if (waylandOnly || req.frame !== bar.webContents.mainFrame)
         return callback(null);
@@ -2894,14 +2962,10 @@ else
     bar.setBounds(layout.place(primary().workArea, null));
     if (process.platform === "win32")
       stopActiveWatch = watchActiveWindow(bar, () => {
-        if (!setup?.coach?.isFocused()) previous = driver.active();
+        if (bar.isVisible() && !setup?.coach?.isFocused())
+          previous = driver.active();
       });
     if (!waylandOnly) {
-      onDevice = new OnDevice({
-        programs: packagedPrograms("llama"),
-        folder: path.join(app.getPath("userData"), "models"),
-        changed: (state) => setup?.send("onDevice", state),
-      });
       setup = new Setup({
         permissions: permissionState,
         transcribe: (audio, signal) =>
@@ -2945,12 +3009,19 @@ else
     if (!driver.gnome && !waylandOnly)
       hotkey.start(config.shortcut).then((value) => {
         shortcut = value;
+        if (windows && (!value || hotkey.lost))
+          require("electron").dialog.showErrorBox(
+            "OpenSky Lite shortcut",
+            value
+              ? "Shortcut unavailable. Use " + labels(value).join(" + ") + "."
+              : "Shortcuts unavailable. Use the tray icon and choose different keys in Settings.",
+          );
         refreshSettings();
         presence.refresh();
       });
     presence = new Presence({ state: presenceState, choose, open: show, tr });
     applyPresence();
-    if (!waylandOnly) updates.schedule(config.automaticUpdates);
+
     // macOS activates the app on its first launch. That must not reveal a
     // login start; a later Dock click still opens the bar.
     app.on("activate", (_, visible) => {

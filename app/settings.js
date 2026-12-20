@@ -300,7 +300,13 @@ const pages = {
                   shown.map((m) => ({
                     value: m.id,
                     title: modelName(m.id),
-                    detail: modelName(m.id) === m.id ? "" : m.id,
+                    detail: prefs.lite
+                      ? m.audio
+                        ? "Voice and text"
+                        : "Text only"
+                      : modelName(m.id) === m.id
+                        ? ""
+                        : m.id,
                   })),
                   prefs.model,
                   attempt(async (id) => {
@@ -318,6 +324,14 @@ const pages = {
   },
   switch() {
     const setup = (step) => () => sky.invoke("openSetup", step).catch(fail);
+    if (prefs.lite)
+      return [
+        opens(
+          "ChatGPT",
+          tr("Uses the plan you already have"),
+          setup("chatgpt"),
+        ),
+      ];
     const variable = prefs.credentials.openrouter?.env;
     const router =
       variable &&
@@ -368,7 +382,8 @@ const pages = {
         attempt((on) => set("voice", on)),
       ),
       section("language", tr("Language"), languageName(prefs.language)),
-      prefs.voice &&
+      !prefs.lite &&
+        prefs.voice &&
         toggles(
           tr("Start listening when Opensky opens"),
           prefs.hears === "ai" &&
@@ -379,7 +394,11 @@ const pages = {
           prefs.autoListen,
           attempt((on) => set("autoListen", on)),
         ),
-      hearing(),
+      prefs.lite
+        ? tip(
+            "Tap the microphone for one clip. ChatGPT receives the clip and screen image. Type if audio is unavailable.",
+          )
+        : hearing(),
     ];
   },
   language() {
@@ -433,6 +452,10 @@ const pages = {
     return [find, list];
   },
   ask() {
+    if (prefs.lite)
+      return [
+        tip("Lite requires approval for AI clicks, typing and sensitive keys."),
+      ];
     const never = prefs.reviewMode === "never";
     return [
       choices(
@@ -620,6 +643,14 @@ const pages = {
     ];
   },
   updates() {
+    if (prefs.lite)
+      return [
+        tip(
+          "OpenSky Lite " +
+            prefs.version +
+            " · Use the custom fork for updates.",
+        ),
+      ];
     return [
       row("Opensky " + prefs.version, prefs.updateProgress, ""),
       prefs.packaged &&

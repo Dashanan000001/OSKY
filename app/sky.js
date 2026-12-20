@@ -51,7 +51,7 @@ class Sky {
   constructor(canvas) {
     this.canvas = canvas;
     this.height = this.target = 0;
-    this.still = matchMedia("(prefers-reduced-motion: reduce)");
+    this.still = { matches: true };
     this.clouds = [puff(5), puff(23), puff(61), puff(90, true)];
     this.last = 0;
     document.addEventListener("visibilitychange", () => this.run());

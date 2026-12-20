@@ -42,7 +42,7 @@ const heights = {
 };
 const path = () => [
   "welcome",
-  "mic",
+  ...(prefs.lite ? [] : ["mic"]),
   "ai",
   ...(prefs.platform === "win32" ? [] : ["access"]),
   "shortcut",
@@ -128,6 +128,8 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 let start;
 function go(next, problem = "") {
+  if (prefs.lite && ["voice", "mic", "local", "key", "server"].includes(next))
+    next = "ai";
   token++;
   trouble = problem;
   step = next;
@@ -297,6 +299,7 @@ const screens = {
   },
   ai() {
     const way = (kind, icon, title, text, next, badge) =>
+      (!prefs.lite || next === "chatgpt") &&
       h(
         "button.way" + (kind ? "." + kind : ""),
         { onclick: () => go(next) },
@@ -307,9 +310,11 @@ const screens = {
     show(
       copy(
         tr("Choose your AI"),
-        tr(
-          "It reads your screen and works out the steps. You can switch any time.",
-        ),
+        prefs.lite
+          ? "ChatGPT receives a screen image for AI requests. The microphone sends one clip if your model supports audio. You can always type."
+          : tr(
+              "It reads your screen and works out the steps. You can switch any time.",
+            ),
         true,
       ),
       h(
@@ -420,9 +425,11 @@ const screens = {
       sign.state("ok", tr("Signed in"));
       pick.state("go");
       const best =
+        (prefs.lite && prefs.voice && models.find((m) => m.audio)) ||
         chatModels
           .map((m) => models.find((x) => x.id === m.id))
-          .find(Boolean) || models[0];
+          .find(Boolean) ||
+        models[0];
       if (!best)
         throw Error("Your plan has no model that can see the screen yet.");
       prefs = await sky.invoke("connect", {
