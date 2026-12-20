@@ -1,3 +1,7 @@
+# Windows Online Edition overrides
+
+The Lite desktop always applies the cloud-only profile on startup. ChatGPT via Codex is the only AI connection. One explicit microphone activation permits a single clip when the account advertises audio. Local transcription, automatic listening, on-device downloads, reduced approval modes and upstream update checks are unavailable. The microphone releases at clip submission. Windows screen samples are requested on demand. Typed built-ins use local drivers. Closing Notepad requires the original foreground handle, executable check and approval. Unverified actions require inspection. Type `diagnostics` for process metrics and the last five sanitized task outcomes. See [Lite usage](README.md). The reference below documents upstream behavior.
+
 # The Opensky product guide
 
 Everything Opensky does, in one place: what each feature is for, how it behaves, the rules it has to follow, what it looks like, where it works and which files make it happen.
@@ -1159,7 +1163,7 @@ Every pull request runs these on Mac, Windows and Linux. The same job builds the
 
 What automated tests can’t tell us is how Opensky feels on a real computer: your microphone, your display, your apps. That’s why a report such as “I tried this on Windows 11 and it worked” is so useful.
 
-For a release, the Mac and Windows downloads are signed, the Mac one is also checked by Apple, and [a separate job](.github/workflows/verify-downloads.yml) downloads what was published and checks it. Only [the maintainer](GOVERNANCE.md) publishes releases. [Every step](CONTRIBUTING.md#package-a-build)
+For a release, the Mac and Windows downloads are signed, the Mac one is also checked by Apple, and [a separate job](docs/upstream-workflows/verify-downloads.yml) downloads what was published and checks it. Only [the maintainer](GOVERNANCE.md) publishes releases. [Every step](CONTRIBUTING.md#package-a-build)
 
 ## What isn’t done yet
 
@@ -1179,7 +1183,7 @@ Things we know about. [The roadmap](ROADMAP.md) says what comes next, and [the o
 
 ## Your first day
 
-1. **Use it.** [Download Opensky](README.md#download), go through setup and do the three practice tasks. Then try “Show numbers”, and press Stop in the middle of something.
+1. **Use it.** [Download Opensky](UPSTREAM_README.md#download), go through setup and do the three practice tasks. Then try “Show numbers”, and press Stop in the middle of something.
 2. **Read [what happens when you ask for something](#what-happens-when-you-ask-for-something)** and [asking first](#asking-first). Those two explain most decisions in the code.
 3. **Look through [every screen](design/SCREENS.md)**, or open [the prototype](design/prototype.html) in your browser and click around.
 4. **Run it yourself.** You need Node.js 24. [CONTRIBUTING.md](CONTRIBUTING.md#run-a-local-copy) has the commands.
