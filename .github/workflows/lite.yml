@@ -20,17 +20,82 @@ jobs:
       - run: node scripts/check-lockfile.js
       - run: npm ci --ignore-scripts
       - run: npm run audit:deps
+        env:
+          npm_config_cache: ${{ runner.temp }}/npm-audit
+          npm_config_maxsockets: 1
       - run: npm run check
       - run: npm run bench:desktop
       - run: npm run smoke
-      - run: npm run dist -- --config.win.signExecutable=false
+      - name: Package Windows application
+        run: ./scripts/package-ci.ps1 dir
+      - name: Build portable ZIP
+        run: ./scripts/package-ci.ps1 zip
+      - name: Build NSIS installer
+        run: ./scripts/package-ci.ps1 nsis
       - name: Check packaged startup and native Windows module
         shell: pwsh
-        run: ./scripts/test-windows-launch.ps1 -Root (Resolve-Path ./dist/win-unpacked).Path
+        run: |
+          try {
+            ./scripts/test-windows-launch.ps1 -Root (Resolve-Path ./dist/win-unpacked).Path
+          } catch {
+            Write-Host "::error::$($_.Exception.Message)"
+            throw
+          }
+      - name: Compare installer and portable payloads
+        run: |
+          $zip = (Get-Item dist/*-win-x64.zip).FullName
+          $exe = (Get-Item dist/*-Setup.exe).FullName
+          7z x $exe -onsis-files -y
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          7z x 'nsis-files/$PLUGINSDIR/app-64.7z' -oinstalled -y
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          7z x $zip -oportable -y
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          function Get-Manifest($root) {
+            $base = (Resolve-Path $root).Path
+            Get-ChildItem $base -Recurse -File -Force | ForEach-Object {
+              "$((Get-FileHash -LiteralPath $_.FullName).Hash) $($_.FullName.Substring($base.Length))"
+            }
+          }
+          $expected = Get-Manifest dist/win-unpacked
+          foreach ($dir in 'installed','portable') {
+            if (Compare-Object $expected (Get-Manifest $dir)) {
+              throw "::error::Payload mismatch in $dir"
+            }
+          }
+          Get-FileHash $zip,$exe | ForEach-Object {
+            "$($_.Hash.ToLower())  $([IO.Path]::GetFileName($_.Path))"
+          } | Set-Content -Encoding ascii dist/SHA256SUMS.txt
+          Get-Content dist/SHA256SUMS.txt | ForEach-Object { Write-Host "::notice::$_" }
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: OpenSky-Lite-unsigned-x64
           path: |
             dist/*-Setup.exe
             dist/*-win-x64.zip
+            dist/SHA256SUMS.txt
           if-no-files-found: error
+
+  stage-release:
+    needs: build
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/lite/windows-online' &&
+      github.repository == 'Dashanan000001/OSKY' &&
+      contains(github.event.head_commit.message, '[stage-v1.0.0-custom]')
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Stage verified binaries on the existing unpublished draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag=v1.0.0-custom
+          test "$(gh api repos/$GH_REPO/releases/490361942 --jq '[.draft,.tag_name,(.assets|length)]|@tsv')" = $'true\tv1.0.0-custom\t0'
+          gh run download "$GITHUB_RUN_ID" -n OpenSky-Lite-unsigned-x64
+          sha256sum -c SHA256SUMS.txt
+          gh release upload "$tag" OpenSky-Lite-1.0.0-custom-win-x64{.zip,-Setup.exe} SHA256SUMS.txt
