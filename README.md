@@ -4,7 +4,11 @@
 
 A lightweight desktop assistant for Windows x64. Open the command bar, type a shortcut or use a single voice clip. Built-in Windows actions use native input. Complex requests use ChatGPT through Codex.
 
-## Downloads
+## Downloads · [v1.0.0 candidate](https://github.com/Dashanan000001/OSKY/releases/tag/v1.0.0)
+
+| Platform | Install | Portable | Integrity | Build |
+|---|---|---|---|---|
+| Windows x64 | [Setup (.exe)](https://github.com/Dashanan000001/OSKY/releases/download/v1.0.0/OSKY-v1.0.0-Windows-x64-Setup.exe) | [Portable ZIP](https://github.com/Dashanan000001/OSKY/releases/download/v1.0.0/OSKY-v1.0.0-Windows-x64-Portable.zip) | [SHA-256](https://github.com/Dashanan000001/OSKY/releases/download/v1.0.0/SHA256SUMS.txt) | [Build info](https://github.com/Dashanan000001/OSKY/releases/download/v1.0.0/BUILD_INFO.txt) |
 
 See [GitHub Releases](https://github.com/Dashanan000001/OSKY/releases) for published builds. **Windows 10 validation is pending.** The release candidate is unsigned.
 
