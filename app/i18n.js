@@ -2505,12 +2505,30 @@ function translateDocument(doc, locale) {
 
 let uiLanguage = "en";
 function tr(text, values) {
-  return translate(uiLanguage, text, values);
+  return translate(
+    uiLanguage,
+    typeof document !== "undefined" &&
+      uiLanguage === "en" &&
+      typeof text === "string"
+      ? text.replaceAll("Opensky", "OSKY")
+      : text,
+    values,
+  );
 }
 
 function setUiLanguage(locale) {
   uiLanguage = language(locale);
   translateDocument(document, uiLanguage);
+  if (uiLanguage === "en")
+    for (const el of document.querySelectorAll(
+      "[placeholder],[title],[aria-label]",
+    ))
+      for (const attr of ["placeholder", "title", "aria-label"])
+        if (el.hasAttribute(attr))
+          el.setAttribute(
+            attr,
+            el.getAttribute(attr).replaceAll("Opensky", "OSKY"),
+          );
 }
 
 if (typeof module !== "undefined")

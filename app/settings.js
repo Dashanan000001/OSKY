@@ -646,9 +646,9 @@ const pages = {
     if (prefs.lite)
       return [
         tip(
-          "OpenSky Lite " +
+          "OSKY · Windows Online Edition · " +
             prefs.version +
-            " · Use the custom fork for updates.",
+            " · Mr. Dashanan · Based on Opensky by Saad Kamal and contributors. Updates at github.com/Dashanan000001/OSKY/releases",
         ),
       ];
     return [

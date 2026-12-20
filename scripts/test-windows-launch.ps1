@@ -1,9 +1,9 @@
 # Use on a clean release runner with no existing Opensky session.
 param([Parameter(Mandatory)][string]$Root)
 $ErrorActionPreference = 'Stop'
-$exe = Join-Path $Root 'OpenSky Lite.exe'
+$exe = Join-Path $Root 'OSKY.exe'
 $expected = Join-Path $Root 'resources\app.asar.unpacked\node_modules\@koromix\koffi-win32-x64\win32_x64\koffi.node'
-if (Get-Process -Name 'OpenSky Lite' -ErrorAction SilentlyContinue) {
+if (Get-Process -Name 'OSKY' -ErrorAction SilentlyContinue) {
   throw 'An existing Opensky instance would intercept this startup test.'
 }
 
@@ -32,7 +32,7 @@ function Check-LaunchEvents([datetime]$Since) {
 
 $profileDir = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
 $digest = (Get-FileHash -Algorithm SHA256 -LiteralPath $exe).Hash
-Write-Host "OpenSky Lite.exe SHA-256 $digest"
+Write-Host "OSKY.exe SHA-256 $digest"
 $proc = $null
 $started = Get-Date
 try {
@@ -44,7 +44,7 @@ try {
     Start-Sleep -Seconds 1
     $proc.Refresh()
     if ($proc.HasExited) { throw "Opensky exited on launch ($($proc.ExitCode))" }
-    if ($proc.MainWindowHandle -ne [IntPtr]::Zero -and $proc.MainWindowTitle -eq 'Opensky' -and
+    if ($proc.MainWindowHandle -ne [IntPtr]::Zero -and $proc.MainWindowTitle -eq 'OSKY' -and
         $expected -in @($proc.Modules | ForEach-Object { $_.FileName })) {
       $loaded = $true
       break
@@ -54,7 +54,7 @@ try {
   Start-Sleep -Seconds 3
   $proc.Refresh()
   if ($proc.HasExited) { throw "Opensky exited after loading Koffi" }
-  if ($proc.MainWindowTitle -ne 'Opensky') { throw 'Opensky setup closed on launch.' }
+  if ($proc.MainWindowTitle -ne 'OSKY') { throw 'Opensky setup closed on launch.' }
   if ((Get-FileHash -Algorithm SHA256 -LiteralPath $exe).Hash -ne $digest) {
     throw 'Opensky.exe changed on launch.'
   }

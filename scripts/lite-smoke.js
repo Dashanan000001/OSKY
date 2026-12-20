@@ -58,7 +58,7 @@ app
     ]) {
       assert(
         await setup(
-          "sky.invoke(" + code + ").then(()=>false,e=>/Lite/.test(e.message))",
+          "sky.invoke(" + code + ").then(()=>false,e=>/OSKY/.test(e.message))",
         ),
       );
     }

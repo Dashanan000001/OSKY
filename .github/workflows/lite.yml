@@ -1,7 +1,8 @@
-name: Windows Lite
+name: OSKY Windows x64
 on:
   push:
-    branches: [lite/windows-online]
+    branches: [lite/windows-online, main]
+    tags: ['v1.0.0']
   workflow_dispatch:
   pull_request:
 permissions:
@@ -17,6 +18,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 24
+      - run: node scripts/security-check.js
       - run: node scripts/check-lockfile.js
       - run: npm ci --ignore-scripts
       - run: npm run audit:deps
@@ -43,7 +45,7 @@ jobs:
           }
       - name: Compare installer and portable payloads
         run: |
-          $zip = (Get-Item dist/*-win-x64.zip).FullName
+          $zip = (Get-Item dist/*-Portable.zip).FullName
           $exe = (Get-Item dist/*-Setup.exe).FullName
           7z x $exe -onsis-files -y
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -63,39 +65,39 @@ jobs:
               throw "::error::Payload mismatch in $dir"
             }
           }
-          Get-FileHash $zip,$exe | ForEach-Object {
+          "OSKY v1.0.0 Windows x64 unsigned`nSource $env:GITHUB_SHA`nRun $env:GITHUB_RUN_ID`nRunner $env:ImageOS $env:ImageVersion`nNode $(node -v) npm $(npm -v)" | Set-Content dist/BUILD_INFO.txt
+          Get-FileHash $zip,$exe,dist/BUILD_INFO.txt | ForEach-Object {
             "$($_.Hash.ToLower())  $([IO.Path]::GetFileName($_.Path))"
           } | Set-Content -Encoding ascii dist/SHA256SUMS.txt
           Get-Content dist/SHA256SUMS.txt | ForEach-Object { Write-Host "::notice::$_" }
 
+      - run: ./scripts/windows-smoke.ps1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: OpenSky-Lite-unsigned-x64
+          name: OSKY-unsigned-x64
           path: |
             dist/*-Setup.exe
-            dist/*-win-x64.zip
+            dist/*-Portable.zip
             dist/SHA256SUMS.txt
+            dist/BUILD_INFO.txt
           if-no-files-found: error
 
   stage-release:
     needs: build
-    if: >-
-      github.event_name == 'push' && github.ref == 'refs/heads/lite/windows-online' &&
-      github.repository == 'Dashanan000001/OSKY' &&
-      contains(github.event.head_commit.message, '[stage-v1.0.0-custom]')
+    if: github.event_name == 'push' && github.ref == 'refs/tags/v1.0.0' && github.repository == 'Dashanan000001/OSKY' && github.actor == 'Dashanan000001'
     runs-on: ubuntu-latest
     permissions:
       actions: read
       contents: write
     steps:
-      - name: Stage verified binaries on the existing unpublished draft
+      - name: Create candidate draft for reviewed tag
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          tag=v1.0.0-custom
-          test "$(gh api repos/$GH_REPO/releases/490361942 --jq '[.draft,.tag_name,(.assets|length)]|@tsv')" = $'true\tv1.0.0-custom\t0'
-          gh run download "$GITHUB_RUN_ID" -n OpenSky-Lite-unsigned-x64
+          test "$(gh api repos/$GH_REPO/commits/main --jq .sha)" = "$GITHUB_SHA"
+          gh run download "$GITHUB_RUN_ID" -n OSKY-unsigned-x64
           sha256sum -c SHA256SUMS.txt
-          gh release upload "$tag" OpenSky-Lite-1.0.0-custom-win-x64{.zip,-Setup.exe} SHA256SUMS.txt
+          grep -Fx "Source $GITHUB_SHA" BUILD_INFO.txt
+          gh release create v1.0.0 --verify-tag --draft --prerelease --title 'OSKY v1.0.0 — Windows Online Edition' --notes 'Unsigned release candidate. Windows 10 validation pending.' OSKY-v1.0.0-Windows-x64-{Setup.exe,Portable.zip} SHA256SUMS.txt BUILD_INFO.txt

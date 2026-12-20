@@ -1,7 +1,7 @@
 # Read process counters only. No window titles, arguments or user input.
 [CmdletBinding()]
 param(
-  [ValidateSet("Opensky", "OpenSky Lite")][string]$Edition = "OpenSky Lite",
+  [ValidateSet("Opensky", "OSKY")][string]$Edition = "OSKY",
   [ValidateRange(10,3600)][int]$Seconds = 60
 )
 $ErrorActionPreference = "Stop"

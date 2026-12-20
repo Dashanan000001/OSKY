@@ -305,7 +305,7 @@ function problem(message) {
       original.startsWith("Bring Notepad"))
   )
     return end("notice", {
-      title: "OpenSky Lite",
+      title: "OSKY",
       text: original,
       right: { label: "OK", act: "dismiss" },
     });
@@ -593,7 +593,7 @@ function tellNews() {
   });
 }
 async function checkForUpdates() {
-  end("note", "Check the custom fork for Lite releases.");
+  return shell.openExternal("https://github.com/Dashanan000001/OSKY/releases");
 }
 function write(next) {
   // A full disk must not truncate the previous shortcut, approvals or keys.
@@ -622,7 +622,7 @@ function change(name, value) {
       value) ||
       (name === "reviewMode" && value !== "all"))
   )
-    throw Error("Unavailable in OpenSky Lite.");
+    throw Error("Unavailable in OSKY.");
   if (!linux && name === "workScreen") {
     workScreen.choose(value);
     // Discard the old stream, pending shares, context and any Carry on.
@@ -819,7 +819,7 @@ handle("connector", async () => {
   }
 });
 const unsupported = () => {
-  throw Error("Lite uses ChatGPT only.");
+  throw Error("OSKY uses ChatGPT only.");
 };
 handle("onDevice", unsupported);
 handle("shortcut", async (action, value) => {
@@ -2210,7 +2210,7 @@ function connect() {
       monitorLite.start("cloud", taskSeconds);
       voice = false;
       ui("clipReady");
-      presence?.setToolTip("OpenSky Lite");
+      presence?.setToolTip("OSKY");
     },
     language: languageCode(config.language),
     preferences: [languageInstructions(config.language), config.preferences]
@@ -2369,11 +2369,13 @@ ipcMain.on("stop", (event, reason) => {
 ipcMain.on("quit", (event) => {
   if (event.sender === bar?.webContents) app.quit();
 });
-ipcMain.on("hide", () => {
+ipcMain.on("hide", (event) => {
+  if (config.lite && !fromBar(event)) return;
   stop();
   if (!bar.isDestroyed()) bar.hide();
 });
-ipcMain.on("audio", (_, bytes) => {
+ipcMain.on("audio", (event, bytes) => {
+  if (config.lite && (!fromBar(event) || bytes?.byteLength !== 960)) return;
   if (setup?.trial) return setup.audio(bytes);
   if (!voice) return;
   // While a question is open, nothing said reaches the AI.
@@ -2381,7 +2383,8 @@ ipcMain.on("audio", (_, bytes) => {
   else live?.audio(bytes);
 });
 ipcMain.handle("voice", async (event, automatic = false, trialId) => {
-  if (event.sender !== bar?.webContents) return;
+  if (event.sender !== bar?.webContents || (config.lite && !fromBar(event)))
+    return;
   // A delayed trial request must never open a regular voice session.
   if (trialId !== undefined && (!setup?.trial || trialId !== setup.trialId))
     return;
@@ -2635,6 +2638,7 @@ async function runBrowser(command) {
 ipcMain.on("command", (event, input) => {
   if (!fromBar(event) || typeof input !== "string") return;
   if (!input.trim()) return;
+  if (config.lite && (busy || reviewing())) return;
   if (input.trim().toLowerCase() === "diagnostics")
     return end(
       "reply",
@@ -2960,11 +2964,20 @@ else
     bar.on("focus", barFocused);
     bar.webContents.on("before-input-event", (_, input) => barTyped(input));
     bar.setBounds(layout.place(primary().workArea, null));
-    if (process.platform === "win32")
-      stopActiveWatch = watchActiveWindow(bar, () => {
-        if (bar.isVisible() && !setup?.coach?.isFocused())
-          previous = driver.active();
+    if (windows) {
+      const track = () => {
+        stopActiveWatch?.();
+        stopActiveWatch = watchActiveWindow(bar, () => {
+          if (bar.isVisible() && !setup?.coach?.isFocused())
+            previous = driver.active();
+        });
+      };
+      bar.on("show", track);
+      bar.on("hide", () => {
+        stopActiveWatch?.();
+        stopActiveWatch = null;
       });
+    }
     if (!waylandOnly) {
       setup = new Setup({
         permissions: permissionState,
@@ -3011,7 +3024,7 @@ else
         shortcut = value;
         if (windows && (!value || hotkey.lost))
           require("electron").dialog.showErrorBox(
-            "OpenSky Lite shortcut",
+            "OSKY shortcut",
             value
               ? "Shortcut unavailable. Use " + labels(value).join(" + ") + "."
               : "Shortcuts unavailable. Use the tray icon and choose different keys in Settings.",

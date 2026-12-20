@@ -1,10 +1,10 @@
 {
   "name": "opensky",
-  "productName": "OpenSky Lite",
-  "version": "1.0.0-custom",
+  "productName": "OSKY",
+  "version": "1.0.0",
   "private": true,
-  "description": "Control your desktop by voice or text",
-  "author": "Saad Kamal and Opensky contributors",
+  "description": "OSKY — Windows Online Edition",
+  "author": "Dashanan000001",
   "main": "app/main.js",
   "scripts": {
     "start": "node scripts/start.js",
@@ -132,19 +132,24 @@
         "assets/icon.png"
       ]
     },
-    "artifactName": "OpenSky-Lite-${version}-${os}-${arch}.${ext}",
+    "artifactName": "OSKY-v${version}-Windows-${arch}-Portable.${ext}",
     "extraResources": [
-      "LICENSE"
+      "LICENSE",
+      "PORTABLE_README.txt",
+      "THIRD_PARTY_NOTICES.txt"
     ],
     "compression": "normal",
     "toolsets": {
       "nsis": "1.2.1"
     },
     "nsis": {
-      "oneClick": true,
+      "oneClick": false,
       "perMachine": false,
       "packElevateHelper": false,
-      "artifactName": "OpenSky-Lite-${version}-win-${arch}-Setup.exe"
+      "artifactName": "OSKY-v${version}-Windows-${arch}-Setup.exe",
+      "allowElevation": false,
+      "createDesktopShortcut": false,
+      "runAfterFinish": false
     }
   },
   "devDependencies": {
@@ -165,11 +170,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/saadkamal/opensky.git"
+    "url": "git+https://github.com/Dashanan000001/OSKY.git"
   },
-  "homepage": "https://github.com/saadkamal/opensky",
+  "homepage": "https://github.com/Dashanan000001/OSKY",
   "bugs": {
-    "url": "https://github.com/saadkamal/opensky/issues"
+    "url": "https://github.com/Dashanan000001/OSKY/issues"
   },
   "engines": {
     "node": ">=22.13.0"
@@ -179,5 +184,11 @@
     "tar": "8.1.8",
     "minimatch@>=7": "11.0.13",
     "semver@7": "7.8.6"
-  }
+  },
+  "maintainers": [
+    "Aniket Ram Thore (Mr. Dashanan)"
+  ],
+  "contributors": [
+    "Saad Kamal and Opensky contributors"
+  ]
 }
