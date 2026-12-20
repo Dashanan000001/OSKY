@@ -1299,7 +1299,7 @@ function stop(message = "") {
   voice = busy = holding = false;
   visibility?.cancelFocus?.();
   visibility?.restore(false);
-  presence?.setToolTip("Opensky");
+  presence?.setToolTip("OSKY");
   globalShortcut.unregister("Escape");
   ui("reset");
   if (message) problem(message);
@@ -1324,7 +1324,7 @@ function finish(message, kind = "done") {
   guard.reset(numbers.active, { keepWarm: true });
   restPointer();
   visibility?.restore();
-  presence?.setToolTip(voice ? listeningTip() : "Opensky");
+  presence?.setToolTip(voice ? listeningTip() : "OSKY");
   disarm();
   voiceHandoff = undefined;
   busy = false;

@@ -25,7 +25,15 @@ jobs:
         env:
           npm_config_cache: ${{ runner.temp }}/npm-audit
           npm_config_maxsockets: 1
-      - run: npm run check
+      - name: Run tests
+        run: |
+          npm run check 2>&1 | Tee-Object check.log
+          $status = $LASTEXITCODE
+          if ($status) {
+            $errors = (Get-Content check.log -Tail 65) -join '%0A'
+            Write-Host "::error::$errors"
+            exit $status
+          }
       - run: npm run bench:desktop
       - run: npm run smoke
       - name: Package Windows application

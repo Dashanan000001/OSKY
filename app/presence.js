@@ -61,7 +61,7 @@ function entries({
 class Presence {
   constructor({ state, choose, open, tr }) {
     Object.assign(this, { state, choose, open, tr });
-    this.tip = "Opensky";
+    this.tip = "OSKY";
     ipcMain.on("menu:size", (event, height) => {
       if (event.sender !== this.menu?.webContents) return;
       if (Number.isFinite(height)) this.place(Math.ceil(height));
