@@ -133,6 +133,12 @@ function windows() {
   );
   const send = lib.func("uint32_t SendInput(uint32_t, const void *, int)");
   const active = lib.func("void *GetForegroundWindow()");
+  const post = lib.func(
+    "int PostMessageW(void *, uint32_t, uintptr_t, intptr_t)",
+  );
+  const exists = lib.func("int IsWindow(void *)");
+  const minimized = lib.func("int IsIconic(void *)");
+  const maximized = lib.func("int IsZoomed(void *)");
   const focus = lib.func("int SetForegroundWindow(void *)");
   const classOf = lib.func("int GetClassNameW(void *, void *, int)");
   const keyboard = windowsKeyboard(lib.func("int16_t GetAsyncKeyState(int)"));
@@ -165,6 +171,25 @@ function windows() {
   return {
     active,
     focus,
+    windowCommand(handle, op) {
+      if (active() !== handle) return false;
+      // WM_SYSCOMMAND asks the owner to handle closing (including any Save dialog).
+      return post(
+        handle,
+        0x112,
+        { close: 0xf060, minimize: 0xf020, maximize: 0xf030 }[op],
+        0,
+      );
+    },
+    windowResult(handle, op) {
+      if (op === "close") return !exists(handle);
+      return (
+        exists(handle) &&
+        (op === "minimize"
+          ? minimized(handle)
+          : maximized(handle) && !minimized(handle))
+      );
+    },
     // The taskbar has the keyboard for a moment while it moves between apps.
     passing(window) {
       const name = Buffer.alloc(64);

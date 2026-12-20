@@ -194,6 +194,10 @@ function local(input, language, platform = process.platform) {
     )
       return { action: "open", text: name };
   }
+  if (platform === "win32") {
+    const quick = require("./lite").command(text);
+    if (quick) return quick;
+  }
   const step = shortcut(text, platform);
   if (step) return step;
   // Keep punctuation keys (press primary+.) intact and accept key aliases.

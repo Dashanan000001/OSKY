@@ -106,14 +106,20 @@ class Hotkey {
     }
   }
   async start(saved) {
+    if (this.current && this.globalShortcut.isRegistered(this.current))
+      return this.current;
+    const defaults =
+      this.platform === "win32"
+        ? ["Control+Space", "Control+Alt+O"]
+        : standards;
     const wanted = parse(saved, this.platform) ? [saved] : [];
-    for (const value of [...new Set([...wanted, ...standards])]) {
+    for (const value of [...new Set([...wanted, ...defaults])]) {
       if (value !== saved && (await conflict(value, this.platform, this.run)))
         continue;
       if (this.register(value)) {
         this.current = value;
         // Say so when the keys they picked stopped being available.
-        this.lost = !!wanted.length && value !== saved;
+        this.lost = value !== (wanted[0] || defaults[0]);
         return value;
       }
     }

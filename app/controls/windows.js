@@ -638,7 +638,7 @@ function windowsFocus(value) {
 // a second. It only looks when asked, and leaves after a while without work.
 function createKeys(
   start = process.platform === "win32" && spawn,
-  idle = 600_000,
+  idle = 30_000,
 ) {
   let helper,
     count = 0,
